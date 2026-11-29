@@ -1,4 +1,4 @@
-"""Стадия 1. INGESTION: достаём текст из DOCX / PDF / MD.
+"""Стадия 1. INGESTION: достаём текст из DOCX и PDF.
 
 Функция read_document(path) возвращает (название документа, [(заголовок раздела, текст), ...]).
 Запуск для проверки:  python ingest.py
@@ -13,25 +13,25 @@ from config import DOCS_DIR
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-# Заголовок раздела в PDF и MD: "## 1. Название", "1. Название" или "1.Название"
+# Заголовок раздела в PDF: "1. Название" или "1.Название"
 # (в некоторых PDF после номера теряется пробел)
-HEADING_RE = re.compile(r"^(?:#{2,6}\s+|\d{1,2}\.\s*(?=[A-Za-zА-Яа-яЁё]))", re.M)
+HEADING_RE = re.compile(r"^\d{1,2}\.\s*(?=[A-Za-zА-Яа-яЁё])", re.M)
 
 
 def _split_plain(text):
-    """PDF и MD: делим текст на разделы по строкам-заголовкам."""
+    """PDF: делим текст на разделы по строкам-заголовкам."""
     matches = list(HEADING_RE.finditer(text))
     if not matches:                       # заголовков нет: первая строка = название, остальное = текст
         lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-        title = lines[0].lstrip("# ").strip() if lines else ""
+        title = lines[0] if lines else ""
         return title, [("", " ".join(" ".join(lines[1:]).split()))]
-    title = " ".join(text[: matches[0].start()].replace("#", " ").split())
+    title = " ".join(text[: matches[0].start()].split())
     sections = []
     for i, m in enumerate(matches):
         end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         block = text[m.start():end].strip()
         head, _, body = block.partition("\n")
-        sections.append((head.lstrip("# ").strip(), " ".join(body.split())))
+        sections.append((head.strip(), " ".join(body.split())))
     return title, sections
 
 
@@ -59,9 +59,6 @@ def read_document(path):
         from pypdf import PdfReader
         text = "\n".join(pg.extract_text() or "" for pg in PdfReader(path).pages)
         return _split_plain(text)
-    if ext in (".md", ".txt"):
-        with open(path, encoding="utf-8") as f:
-            return _split_plain(f.read())
     return "", []
 
 
