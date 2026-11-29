@@ -1,0 +1,15 @@
+# Векторная БД Qdrant - единственный контейнер, который нужен для RAG-демо.
+# Запуск:  docker compose up -d
+# Панель:  http://localhost:6333/dashboard
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant
+    ports:
+      - "6333:6333"     # REST API и веб-панель
+    volumes:
+      - qdrant-data:/qdrant/storage
+    restart: unless-stopped
+
+volumes:
+  qdrant-data:
